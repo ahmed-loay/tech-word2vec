@@ -7,7 +7,7 @@ import BatchFetchTransform from "./BatchFetchTransform.js";
 import SqliteSink from "./SqliteSink.js";
 import SqliteDedupeFilter from "./SqliteDedupeFilter.js";
 
-const FETCH_BATCH_SIZE = 5;
+const FETCH_BATCH_SIZE = 20;
 
 const SQLITE_PATH = "./build/fetched_hn.sqlite";
 const SQLITE_TABLE = "posts";
@@ -70,7 +70,7 @@ const rowsStream = Readable.from(duckDbRowGenerator(stream));
 
 await pipeline(
   rowsStream,
-  new SqliteDedupeFilter(SQLITE_PATH, SQLITE_TABLE),
+  // new SqliteDedupeFilter(SQLITE_PATH, SQLITE_TABLE),
   new BatchFetchTransform(FETCH_BATCH_SIZE),
   new SqliteSink(SQLITE_PATH, SQLITE_TABLE, SQLITE_TABLE_STMT),
 );

@@ -4,13 +4,20 @@ import { HNPost } from "./scrapeParquet.js";
 export default class BatchFetchTransform extends Transform {
   batch: HNPost[] = [];
 
-  constructor(private batchSize: number) {
+  constructor(
+    private batchSize: number,
+    private fetchTimeoutMs: number = 5000,
+  ) {
     super({ objectMode: true });
   }
 
   private async fetchAndPushBatch(batch: HNPost[]) {
     const fetchedUrlsResults = await Promise.allSettled(
-      this.batch.map((row) => fetch(row.url).then((body) => body.text())),
+      this.batch.map((row) =>
+        fetch(row.url, {
+          signal: AbortSignal.timeout(this.fetchTimeoutMs),
+        }).then((body) => body.text()),
+      ),
     );
 
     const fetchedUrls = fetchedUrlsResults
