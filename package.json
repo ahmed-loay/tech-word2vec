@@ -1,0 +1,42 @@
+{
+  "name": "tf-idf",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "dev": "node --import 'data:text/javascript,import { register } from \"node:module\"; import { pathToFileURL } from \"node:url\"; register(\"ts-node/esm\", pathToFileURL(\"./\"));' scrapeParquet.ts",
+    "build": "tsc",
+    "start": "node scrapeParquet.js",
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "postinstall": "node -e \"require('fs').mkdirSync('build', {recursive: true}); require('child_process').execSync('node-gyp rebuild', {cwd: 'node_modules/better-sqlite3', stdio: 'inherit'})\""
+  },
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "@dsnp/parquetjs": "^1.8.7",
+    "@duckdb/node-api": "1.5.3-r.1",
+    "@extractus/article-extractor": "^8.0.19",
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/express": "^5.0.3",
+    "als-statistics": "^2.1.0",
+    "better-sqlite3": "^12.2.0",
+    "cdx-stopword-remover": "^1.0.7",
+    "cheerio": "^1.1.2",
+    "csv-parse": "^6.1.0",
+    "duckdb": "^1.4.4",
+    "express": "^5.1.0",
+    "keyword-extractor": "^0.0.28",
+    "node-word2vec": "^0.0.8",
+    "sqlite": "^5.1.1",
+    "sqlite3": "^5.1.7",
+    "string-strip-html": "^13.4.13",
+    "word2vec": "^1.1.5",
+    "word2vec-loader-js": "^1.1.4"
+  },
+  "devDependencies": {
+    "@types/node": "^25.9.1",
+    "typescript": "^5.3.0",
+    "ts-node": "^10.9.1"
+  }
+}

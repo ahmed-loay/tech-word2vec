@@ -1,0 +1,6 @@
+*.duckdb
+*.sqlite
+*.parquet
+
+build/
+node_modules/
