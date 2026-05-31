@@ -21,7 +21,12 @@ const SQLITE_TABLE_STMT = `
 
   CREATE UNIQUE INDEX IF NOT EXISTS idx_hnposts_id ON ${SQLITE_TABLE} (id)`;
 
-const DUCKDB_SELECT_STMT = `SELECT id, url, title, type, epoch_ms(time) FROM hn WHERE type = 1 AND url != '' ORDER BY time DESC`;
+//AND id < 29392402
+const DUCKDB_SELECT_STMT = `
+  SELECT id, url, title, type, epoch_ms(time)
+  FROM hn
+  WHERE type = 1 AND url != '' AND score > 20
+  ORDER BY time DESC`;
 
 export type HNPost = {
   id: BigInt;
@@ -56,6 +61,7 @@ async function* duckDbRowGenerator(stream: DuckDBResult) {
       yield duckDbRowToHNPost(row);
     }
   }
+  console.log("FINISHED DUDKCDB STREAM");
 }
 
 const rowsStream = Readable.from(duckDbRowGenerator(stream));
@@ -68,9 +74,30 @@ const rowsStream = Readable.from(duckDbRowGenerator(stream));
 //   },
 // });
 
-await pipeline(
-  rowsStream,
-  // new SqliteDedupeFilter(SQLITE_PATH, SQLITE_TABLE),
-  new BatchFetchTransform(FETCH_BATCH_SIZE),
-  new SqliteSink(SQLITE_PATH, SQLITE_TABLE, SQLITE_TABLE_STMT),
-);
+// See what's keeping (or not keeping) the event loop alive when it exits
+process.on("exit", (code) => {
+  console.log(`Exiting with code ${code}`);
+});
+
+// Catch any late-arriving unhandled rejections
+process.on("unhandledRejection", (reason) => {
+  console.error("Unhandled rejection:", reason);
+});
+
+setInterval(() => {
+  // @ts-ignore
+  console.log("Active handles:", (process as any)._getActiveHandles().length);
+  // @ts-ignore
+  console.log("Active requests:", (process as any)._getActiveRequests().length);
+}, 10_000).unref(); // .unref() so this interval itself doesn't keep event loop alive
+
+try {
+  await pipeline(
+    rowsStream,
+    new SqliteDedupeFilter(SQLITE_PATH, SQLITE_TABLE),
+    new BatchFetchTransform(FETCH_BATCH_SIZE),
+    new SqliteSink(SQLITE_PATH, SQLITE_TABLE, SQLITE_TABLE_STMT),
+  );
+} catch (err) {
+  console.error("Pipeline failed:", err);
+}

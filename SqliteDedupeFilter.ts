@@ -1,7 +1,7 @@
 // utils/SqliteDedupeFilter.ts
 import { Transform, TransformCallback } from "node:stream";
 import Database from "better-sqlite3";
-import { HNPost } from "./scrapeParquet.js";
+import { HNPost } from "./index.js";
 
 export default class SqliteDedupeFilter extends Transform {
   private db: Database.Database;
