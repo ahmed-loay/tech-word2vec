@@ -1,24 +1,12 @@
-import Database from "better-sqlite3";
-import * as BetterSqlite3 from "better-sqlite3";
 import { Transform, TransformCallback, Writable } from "node:stream";
+import Database, * as BetterSqlite3 from "better-sqlite3";
+import { clipLongProps } from "./util.js";
+
 import { HNPost } from "./index.js";
 
 export default class SqliteSink extends Writable {
   private sqliteDb: BetterSqlite3.Database;
   private insertStmt: BetterSqlite3.Statement;
-
-  private clipLongProps = (obj: any, maxLength = 30) => {
-    return JSON.stringify(
-      obj,
-      (key, value) => {
-        if (typeof value === "string" && value.length > maxLength) {
-          return value.slice(0, maxLength) + "...";
-        }
-        return value;
-      },
-      2,
-    );
-  };
 
   constructor(
     private sqliteFilename: string,
@@ -47,7 +35,7 @@ export default class SqliteSink extends Writable {
     } catch (err) {
       console.error(
         `Error inserting post with id ${post.id}:`,
-        this.clipLongProps(post, 30),
+        clipLongProps(post, 30),
       );
       console.error("failed with error: ", err);
     }

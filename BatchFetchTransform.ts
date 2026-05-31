@@ -1,6 +1,8 @@
 import { Transform, TransformCallback } from "node:stream";
-import { HNPost } from "./index.js";
 import axios from "axios";
+import { clipLongProps } from "./util.js";
+
+import { HNPost } from "./index.js";
 
 export default class BatchFetchTransform extends Transform {
   batch: HNPost[] = [];
@@ -11,19 +13,6 @@ export default class BatchFetchTransform extends Transform {
   ) {
     super({ objectMode: true, highWaterMark: batchSize * 2 });
   }
-
-  private clipLongProps = (obj: any, maxLength = 30) => {
-    return JSON.stringify(
-      obj,
-      (key, value) => {
-        if (typeof value === "string" && value.length > maxLength) {
-          return value.slice(0, maxLength) + "...";
-        }
-        return value;
-      },
-      2,
-    );
-  };
 
   private async fetchAndPushBatch(b: HNPost[], callback: TransformCallback) {
     const fetchedUrlsResults = await Promise.allSettled(
@@ -43,7 +32,7 @@ export default class BatchFetchTransform extends Transform {
           .catch((err) => {
             console.error(
               `Error fetching URL ${row.url}:`,
-              this.clipLongProps(
+              clipLongProps(
                 {
                   message: err.message,
                   code: err.code,
@@ -83,22 +72,6 @@ export default class BatchFetchTransform extends Transform {
       "html batch: ",
       enrichedPosts.map((post) => post.fetchedHtml?.slice(0, 10) + "..."),
     );
-
-    // for (const item of fetchedUrls) {
-    //   if (item.fetchedHtml) {
-    //     try {
-    //       console.log(`Fetched HTML: ${item.fetchedHtml.slice(0, 100)}"`);
-    //     } catch (err) {
-    //       console.error(
-    //         `I CAUGHT THE SLICE NOT A FUNC: ${err} for item:`,
-    //         item,
-    //       );
-    //     }
-    //     this.push(item);
-    //   } else {
-    //     console.warn(`Fetched HTML is undefined for URL ${item.url}: ${item}`);
-    //   }
-    // }
 
     for (const post of enrichedPosts) {
       this.push(post);
@@ -145,17 +118,6 @@ export default class BatchFetchTransform extends Transform {
       console.error("Error in _transform:", err);
       callback(err as Error);
       return;
-    }
-  }
-
-  private async fetchWithTimeout(url: string): Promise<string> {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), this.fetchTimeoutMs);
-    try {
-      const res = await fetch(url, { signal: controller.signal });
-      return await res.text();
-    } finally {
-      clearTimeout(timer);
     }
   }
 }
