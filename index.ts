@@ -71,20 +71,20 @@ try {
   );
   */
 
-  // await pipeline(
-  //   createHTMLSqliteSource(SQLITE_PATH, SQLITE_TABLE),
-  //   new MainContentFilter(),
-  //   new PreprocessingFilter(),
-  //   fs.createWriteStream("build/training.txt", { encoding: "utf-8" }),
-  // );
-
   await pipeline(
-    fs.createReadStream("build/training.txt", { encoding: "utf-8" }),
+    createHTMLSqliteSource(SQLITE_PATH, SQLITE_TABLE),
+    new MainContentFilter(),
     new PreprocessingFilter(),
-    fs.createWriteStream("build/training_preprocessed.txt", {
-      encoding: "utf-8",
-    }),
+    fs.createWriteStream("build/training.txt", { encoding: "utf-8" }),
   );
+
+  // await pipeline(
+  //   fs.createReadStream("build/training.txt", { encoding: "utf-8" }),
+  //   new PreprocessingFilter(),
+  //   fs.createWriteStream("build/training_preprocessed.txt", {
+  //     encoding: "utf-8",
+  //   }),
+  // );
 } catch (err) {
   console.error("Pipeline failed:", err);
 }

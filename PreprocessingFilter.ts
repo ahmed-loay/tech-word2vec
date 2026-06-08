@@ -4,6 +4,10 @@ import { removeStopWords } from "cdx-stopword-remover";
 //@ts-ignore
 import lemmatizer from "node-lemmatizer";
 
+const RE_TAGS = /<[^>]*>/g;
+const RE_SPACES = /\s+/g;
+const RE_MARKDOWN = /\[([^\]]+)\]\([^)]+\)/g;
+
 export default class PreprocessingFilter extends Transform {
   constructor() {
     super({ objectMode: true });
@@ -21,19 +25,20 @@ export default class PreprocessingFilter extends Transform {
   _transform(text: string, _: BufferEncoding, callback: TransformCallback) {
     try {
       const alphabetsOnly = text
-        .replace(/[^a-zA-Z\s]/gi, "")
-        .replace(/\s+/g, " ")
-        .toLowerCase();
+        .toLowerCase()
+        // .replace(RE_TAGS, "")
+        //remove markdown links but keep the text
+        .replace(/\[([^\]]*)\]\([^)]+\)/g, "$1")
 
-      const withoutStopwords = removeStopWords(alphabetsOnly);
+        .replace(/https?:\/\/\S+/g, "")
+        .replace(/[^a-z\s]/gi, "");
 
-      // console.log(this.nounLemma("rehthr"));
-
-      //stems words to their root form, returning words as is if they cannot be stemmed
-      const stemmed = withoutStopwords
-        .split(" ")
-        .map((word) => this.nounLemma(word))
-        .join(" ");
+      const stemmed = removeStopWords(alphabetsOnly)
+        .replace(/\b[a-z]+\b/g, (word) => {
+          if (word.length <= 2 || word.length >= 20) return "";
+          return this.nounLemma(word);
+        })
+        .replace(RE_SPACES, " ");
 
       callback(null, stemmed);
     } catch (err) {
